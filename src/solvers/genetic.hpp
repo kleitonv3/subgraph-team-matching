@@ -3,6 +3,8 @@
 // Cada item calibravel (população, fitness, seleção, cruzamento, mutação,
 // perpetuação e parada) é um campo aqui. O solver lê a configuração atual por geneticConfig(), e a
 // linha de comando pode alterá-la antes de rodar os experimentos de calibração.
+//
+// Os valores padrão são os escolhidos pela calibração empírica (make calibrate; veja docs/calibration.md).
 
 #pragma once
 
@@ -48,18 +50,18 @@ enum class PerpetuationKind
 
 struct GeneticConfig
 {
-    int populationSize = 100;                                // quantos indivíduos existem em cada geração
+    int populationSize = 800;                                // quantos indivíduos existem em cada geração
     FitnessKind fitness = FitnessKind::Edges;                // como a nota é calculada (fitness function)
     SelectionKind selection = SelectionKind::Tournament;     // como os pais são escolhidos
     int tournamentSize = 2;                                  // quantos indivíduos disputam cada torneio
     CrossoverKind crossover = CrossoverKind::OnePoint;       // como os pais são combinados
-    double crossoverRate = 0.9;                              // chance de um par de pais cruzar (senão, os filhos são cópias)
-    MutationKind mutation = MutationKind::Random;            // como o funcionário novo é escolhido
+    double crossoverRate = 0.8;                              // chance de um par de pais cruzar (senão, os filhos são cópias)
+    MutationKind mutation = MutationKind::Neighborhood;      // como o funcionário novo é escolhido
     double mutationRate = 0.1;                               // chance de cada gene sofrer mutação
     PerpetuationKind perpetuation = PerpetuationKind::Elitism; // quem forma a próxima geração
-    int eliteCount = 2;                                      // no elitismo, quantos dos melhores passam direto
-    int maxGenerations = 1000;                               // limite de gerações antes de desistir
-    int stagnationLimit = 200;                               // desiste após tantas gerações sem melhorar (0 = nunca)
+    int eliteCount = 5;                                      // no elitismo, quantos dos melhores passam direto
+    int maxGenerations = 100000;                             // limite de gerações (na prática, a estagnação ou o tempo param antes)
+    int stagnationLimit = 500;                               // desiste após tantas gerações sem melhorar (0 = nunca)
     std::uint64_t seed = 1;                                  // seed dos sorteios (mesma seed = mesmo resultado)
 };
 
