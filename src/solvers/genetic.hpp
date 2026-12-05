@@ -31,6 +31,13 @@ enum class CrossoverKind
     Uniform,  // cada gene é trocado com 50% de chance
 };
 
+// Como um gene escolhe o funcionário novo quando sofre mutação.
+enum class MutationKind
+{
+    Random,       // sorteia entre os candidatos livres da posição
+    Neighborhood, // prefere quem colabora com alguém escolhido para uma posição vizinha no molde
+};
+
 struct GeneticConfig
 {
     int populationSize = 100;                                // quantos indivíduos existem em cada geração
@@ -39,6 +46,8 @@ struct GeneticConfig
     int tournamentSize = 2;                                  // quantos indivíduos disputam cada torneio
     CrossoverKind crossover = CrossoverKind::OnePoint;       // como os pais são combinados
     double crossoverRate = 0.9;                              // chance de um par de pais cruzar (senão, os filhos são cópias)
+    MutationKind mutation = MutationKind::Random;            // como o funcionário novo é escolhido
+    double mutationRate = 0.1;                               // chance de cada gene sofrer mutação
     int maxGenerations = 1000;                               // limite de gerações antes de desistir
     std::uint64_t seed = 1;                                  // seed dos sorteios (mesma seed = mesmo resultado)
 };

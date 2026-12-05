@@ -127,7 +127,7 @@ namespace
      * @param genes Os genes do indivíduo (posições ainda vazias valem -1).
      * @param positionCandidates Os candidatos da posição (os funcionários com o papel dela).
      * @param random O gerador de números aleatórios.
-     * @return O funcionário sorteado.
+     * @return O funcionário sorteado, ou -1 se nenhum candidato estiver livre.
      */
     int randomFreeCandidate(const std::vector<int> &genes, const std::vector<int> &positionCandidates, Random &random)
     {
@@ -140,6 +140,11 @@ namespace
             {
                 free.push_back(person);
             }
+        }
+
+        if (free.empty())
+        {
+            return -1;
         }
 
         return free[random.below(static_cast<int>(free.size()))];
@@ -515,6 +520,95 @@ namespace
             }
         }
     }
+
+    /**
+     * Sorteia um substituto para a posição j dando preferência a quem colabora com alguém já escolhido para
+     * uma posição vizinha de j no molde. A ideia é tentar consertar uma colaboração que falta.
+     *
+     * Exemplo: no molde, a posição j (Dev) precisa colaborar com a posição 0 (Tech Lead), e o indivíduo
+     * escolheu a Ana para a posição 0. Os Devs livres que colaboram com a Ana têm a preferência.
+     *
+     * @param genes Os genes do indivíduo.
+     * @param j A posição que vai mudar.
+     * @param pattern O molde da equipe.
+     * @param company O grafo social da empresa.
+     * @param positionCandidates Os candidatos da posição j.
+     * @param random O gerador de números aleatórios.
+     * @return O funcionário sorteado, ou -1 se nenhum candidato estiver livre.
+     */
+    int neighborhoodCandidate(const std::vector<int> &genes, int j, const Graph &pattern, const Graph &company,
+                              const std::vector<int> &positionCandidates, Random &random)
+    {
+        int k = static_cast<int>(genes.size());
+        std::vector<int> preferred; // livres que colaboram com o escolhido de alguma posição vizinha
+
+        for (int person : positionCandidates)
+        {
+            if (alreadyInUse(genes, k, person))
+            {
+                continue; // já está no indivíduo
+            }
+
+            for (int neighbor : pattern.neighbors(j))
+            {
+                if (company.hasEdge(person, genes[neighbor]))
+                {
+                    preferred.push_back(person);
+                    break; // basta colaborar com um vizinho
+                }
+            }
+        }
+
+        if (preferred.empty())
+        {
+            // Ninguém livre colabora com os vizinhos: sorteia como na mutação aleatória.
+            return randomFreeCandidate(genes, positionCandidates, random);
+        }
+
+        return preferred[random.below(static_cast<int>(preferred.size()))];
+    }
+
+    /**
+     * Mutação: cada gene muda com chance `mutationRate`, recebendo outro funcionário livre com o papel da
+     * posição. É o que traz genes novos para a população, sem ela ficamos reféns de mínimos locais.
+     *
+     * @param individual O indivíduo a ser mutado.
+     * @param pattern O molde da equipe.
+     * @param company O grafo social da empresa.
+     * @param candidates Os candidatos de cada posição.
+     * @param config A configuração do algoritmo.
+     * @param random O gerador de números aleatórios.
+     */
+    void mutate(Individual &individual, const Graph &pattern, const Graph &company,
+                const std::vector<std::vector<int>> &candidates, const GeneticConfig &config, Random &random)
+    {
+        int k = static_cast<int>(individual.genes.size());
+
+        for (int j = 0; j < k; ++j)
+        {
+            if (random.uniform() >= config.mutationRate)
+            {
+                continue; // este gene não muda
+            }
+
+            int person = -1;
+
+            if (config.mutation == MutationKind::Random)
+            {
+                person = randomFreeCandidate(individual.genes, candidates[j], random);
+            }
+
+            else
+            {
+                person = neighborhoodCandidate(individual.genes, j, pattern, company, candidates[j], random);
+            }
+
+            if (person >= 0) // -1: nenhum candidato livre, o gene fica como está
+            {
+                individual.genes[j] = person;
+            }
+        }
+    }
 }
 
 /**
@@ -567,7 +661,8 @@ bool geneticAlgorithm(const Graph &pattern, const Graph &company, SearchContext 
             repair(childA, candidates, random);
             repair(childB, candidates, random);
 
-            // A mutação (passo 5) vai entrar aqui.
+            mutate(childA, pattern, company, candidates, config, random);
+            mutate(childB, pattern, company, candidates, config, random);
 
             stop = !evaluate(pattern, company, ctx, childA, config.fitness);
             children.push_back(childA);
