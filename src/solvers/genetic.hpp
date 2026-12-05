@@ -1,0 +1,27 @@
+// Configuração do algoritmo genético.
+//
+// Cada item calibravel (população, fitness, seleção, cruzamento, mutação,
+// perpetuação e parada) é um campo aqui. O solver lê a configuração atual por geneticConfig(), e a
+// linha de comando pode alterá-la antes de rodar os experimentos de calibração.
+
+#pragma once
+
+#include <cstdint>
+
+// Como a nota (fitness) de um indivíduo é calculada.
+enum class FitnessKind
+{
+    Edges,         // F1: quantas colaborações exigidas pelo molde existem
+    EdgesComplete, // F2: F1 + 0,5 por posição do molde com todas as colaborações certas
+};
+
+struct GeneticConfig
+{
+    int populationSize = 100;                 // quantos indivíduos existem em cada geração
+    FitnessKind fitness = FitnessKind::Edges; // como a nota é calculada (fitness function)
+    int maxGenerations = 1000;                // limite de gerações antes de desistir
+    std::uint64_t seed = 1;                   // seed dos sorteios (mesma seed = mesmo resultado)
+};
+
+// Configuração usada pelo solver. Começa com os valores padrão acima.
+GeneticConfig &geneticConfig();
