@@ -15,12 +15,22 @@ enum class FitnessKind
     EdgesComplete, // F2: F1 + 0,5 por posição do molde com todas as colaborações certas
 };
 
+// Como os pais da próxima geração são escolhidos.
+enum class SelectionKind
+{
+    Roulette,   // chance proporcional à fitness
+    Tournament, // sorteia alguns indivíduos e fica com o melhor deles
+    Ranking,    // chance proporcional à posição no ranking (o melhor tem a maior chance)
+};
+
 struct GeneticConfig
 {
-    int populationSize = 100;                 // quantos indivíduos existem em cada geração
-    FitnessKind fitness = FitnessKind::Edges; // como a nota é calculada (fitness function)
-    int maxGenerations = 1000;                // limite de gerações antes de desistir
-    std::uint64_t seed = 1;                   // seed dos sorteios (mesma seed = mesmo resultado)
+    int populationSize = 100;                                // quantos indivíduos existem em cada geração
+    FitnessKind fitness = FitnessKind::Edges;                // como a nota é calculada (fitness function)
+    SelectionKind selection = SelectionKind::Tournament;     // como os pais são escolhidos
+    int tournamentSize = 2;                                  // quantos indivíduos disputam cada torneio
+    int maxGenerations = 1000;                               // limite de gerações antes de desistir
+    std::uint64_t seed = 1;                                  // seed dos sorteios (mesma seed = mesmo resultado)
 };
 
 // Configuração usada pelo solver. Começa com os valores padrão acima.
