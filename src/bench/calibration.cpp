@@ -321,8 +321,20 @@ int runCalibration(const CalibrationConfig& config, std::ostream& runsCsv, std::
 
     Calibrator calibrator{config, instances, runsCsv, summaryCsv, log, config.budget, {}, 0};
 
-    // Ponto de partida: a configuração padrão, sem estagnação e sem limite de gerações (o orçamento manda).
+    // Ponto de partida fixo (os padrões do algoritmo antes da calibração), para a calibração dar sempre o mesmo
+    // resultado mesmo depois que os padrões do GeneticConfig mudaram. Sem estagnação e sem limite de gerações: o
+    // orçamento de candidatos manda.
     GeneticConfig current;
+    current.populationSize = 100;
+    current.fitness = FitnessKind::Edges;
+    current.selection = SelectionKind::Tournament;
+    current.tournamentSize = 2;
+    current.crossover = CrossoverKind::OnePoint;
+    current.crossoverRate = 0.9;
+    current.mutation = MutationKind::Random;
+    current.mutationRate = 0.1;
+    current.perpetuation = PerpetuationKind::Elitism;
+    current.eliteCount = 2;
     current.stagnationLimit = 0;
     current.maxGenerations = 100000000;
 

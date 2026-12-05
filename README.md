@@ -82,6 +82,7 @@ Não testado. Deve bastar ter as ferramentas de linha de comando do Xcode (`xcod
 | `make bench` | roda o benchmark (uns 5 minutos) e grava `results/bench.csv` |
 | `make bench BENCH_ARGS="--timeout 60"` | o mesmo, com tempo limite de 60 s por execução |
 | `make hard` | roda o algoritmo genético nos casos difíceis da Etapa 4 (`SOLVER=brute_force` para a força bruta; veja [data/hard/README.md](data/hard/README.md)) |
+| `make calibrate` | calibra o algoritmo genético (uns 5 minutos) e grava `results/calibration*.csv` (veja [docs/calibration.md](docs/calibration.md)) |
 | `make clean` | apaga os arquivos gerados pelo build |
 
 ## Interface gráfica

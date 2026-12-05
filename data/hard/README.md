@@ -50,8 +50,8 @@ Nos 5 casos, ela estoura o tempo limite de 60 s depois de testar de 5 a 6 bilhõ
 | `case1` | 7,5 × 10¹⁵ | ~1,4 ano | ~125 dias |
 | `case2` | 7,5 × 10¹⁵ | ~1,4 ano (necessário para provar que não há equipe) | — |
 | `case3` | 5,1 × 10²⁴ | ~9 × 10⁸ anos | ~3,8 × 10⁸ anos |
-| `case4` | 9,4 × 10³⁵ | ~1,7 × 10²⁰ anos | (o AG ainda não encontrou) |
-| `case5` | 5,2 × 10⁴¹ | ~9 × 10²⁵ anos | (o AG ainda não encontrou) |
+| `case4` | 9,4 × 10³⁵ | ~1,7 × 10²⁰ anos | ~1,5 × 10²⁰ anos |
+| `case5` | 5,2 × 10⁴¹ | ~9 × 10²⁵ anos | ~8 × 10²⁵ anos |
 
 A última coluna é a posição, na ordem em que a força bruta testa os candidatos, de uma equipe válida que o
 algoritmo genético encontrou. A força bruta para na primeira equipe válida, então ela pode achar outra antes, mas não
@@ -59,13 +59,13 @@ depois desse ponto.
 
 ## Resultados
 
-Algoritmo genético com a configuração padrão do passo 6, **antes da calibração** (seed 1, tempo limite de
-60 s). Os resultados finais, com a melhor configuração e várias seeds, entram no relatório.
+Algoritmo genético com a configuração calibrada (veja [docs/calibration.md](../../docs/calibration.md)), seed 1
+e tempo limite de 60 s.
 
-| Caso | Força bruta (60 s) | Algoritmo genético (padrão) |
+| Caso | Força bruta (60 s) | Algoritmo genético (calibrado) |
 |---|---|---|
-| `case1` | tempo limite, sem equipe | equipe encontrada em 9.334 candidatos (5 ms) |
-| `case2` | tempo limite, sem resposta | desistiu por estagnação após 33.518 candidatos (não prova nada) |
-| `case3` | tempo limite, sem equipe | equipe encontrada em 18.539 candidatos (8 ms) |
-| `case4` | tempo limite, sem equipe | desistiu por estagnação após 40.966 candidatos |
-| `case5` | tempo limite, sem equipe | desistiu por estagnação após 25.286 candidatos |
+| `case1` | tempo limite, sem equipe | equipe encontrada em 8.910 candidatos (7 ms) |
+| `case2` | tempo limite, sem resposta | desistiu por estagnação após 406.250 candidatos (não prova nada) |
+| `case3` | tempo limite, sem equipe | equipe encontrada em 13.013 candidatos (9 ms) |
+| `case4` | tempo limite, sem equipe | equipe encontrada em 40.642 candidatos (43 ms) |
+| `case5` | tempo limite, sem equipe | equipe encontrada em 54.890 candidatos (61 ms) |
