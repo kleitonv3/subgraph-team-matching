@@ -143,6 +143,17 @@ std::string describeGeneticConfig(const GeneticConfig& config) {
     return out.str();
 }
 
+std::string geneticConfigFlags(const GeneticConfig& config) {
+    std::ostringstream out;
+    out << "--ga-pop " << config.populationSize << " --ga-fitness " << fitnessId(config.fitness) << " --ga-selection "
+        << selectionId(config.selection) << " --ga-tournament " << config.tournamentSize << " --ga-crossover "
+        << crossoverId(config.crossover) << " --ga-crossover-rate " << config.crossoverRate << " --ga-mutation "
+        << mutationId(config.mutation) << " --ga-mutation-rate " << config.mutationRate << " --ga-perpetuation "
+        << perpetuationId(config.perpetuation) << " --ga-elite " << config.eliteCount << " --ga-generations "
+        << config.maxGenerations << " --ga-stagnation " << config.stagnationLimit;
+    return out.str();
+}
+
 std::string geneticOptionsUsage() {
     const GeneticConfig defaults;  // os padrões vêm do próprio GeneticConfig, para a ajuda nunca ficar desatualizada
     std::ostringstream out;

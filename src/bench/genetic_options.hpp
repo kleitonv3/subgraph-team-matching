@@ -27,5 +27,8 @@ bool validateGeneticConfig(const GeneticConfig& config, std::string& error);
 // A configuração em uma linha, para mostrar na saída do --run.
 std::string describeGeneticConfig(const GeneticConfig& config);
 
+// A configuração como opções --ga-* (ex.: "--ga-pop 100 --ga-fitness edges ..."), sem a seed.
+std::string geneticConfigFlags(const GeneticConfig& config);
+
 // Texto de ajuda das opções --ga-*, com os valores padrão.
 std::string geneticOptionsUsage();

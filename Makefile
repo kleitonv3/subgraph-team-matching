@@ -5,6 +5,7 @@
 #   make run      abre a interface
 #   make bench    roda o benchmark e grava results/bench.csv (ex.: make bench BENCH_ARGS="--timeout 60")
 #   make hard     roda um solver nos casos difíceis de data/hard (ex.: make hard SOLVER=brute_force)
+#   make calibrate calibra o algoritmo genético e grava results/calibration*.csv
 #   make clean    apaga os artefatos de build
 #
 # No Windows, use o make do w64devkit (veja o README).
@@ -64,7 +65,7 @@ GUI_CXX_SRCS := src/gui/main.cpp src/gui/app.cpp src/gui/theme.cpp src/gui/layou
 GUI_C_SRCS   := src/gui/raygui_impl.c
 GUI_OBJS     := $(addprefix $(BUILD_DIR)/,$(GUI_CXX_SRCS:.cpp=.o) $(GUI_C_SRCS:.c=.o))
 
-BENCH_SRCS := src/bench/main.cpp src/bench/benchmark.cpp src/bench/genetic_options.cpp
+BENCH_SRCS := src/bench/main.cpp src/bench/benchmark.cpp src/bench/genetic_options.cpp src/bench/calibration.cpp
 BENCH_OBJS := $(addprefix $(BUILD_DIR)/,$(BENCH_SRCS:.cpp=.o))
 
 # ---------------------------------------------------------------------------
@@ -100,7 +101,7 @@ BENCH_BIN := $(BIN_DIR)/teams_bench$(EXE)
 # ---------------------------------------------------------------------------
 # Alvos
 # ---------------------------------------------------------------------------
-.PHONY: all run bench hard clean
+.PHONY: all run bench hard calibrate clean
 
 all: $(GUI_BIN) $(BENCH_BIN)
 
@@ -120,6 +121,10 @@ hard: $(BENCH_BIN)
 		./$(BENCH_BIN) --run $$c/pattern.txt --company $$c/company.txt --solver $(SOLVER) --timeout 60 $(HARD_ARGS); \
 		echo; \
 	done
+
+# Opções extras: make calibrate CALIB_ARGS="--budget 100000 --reps 5"
+calibrate: $(BENCH_BIN)
+	./$(BENCH_BIN) --calibrate $(CALIB_ARGS)
 
 clean:
 	rm -rf $(BUILD_DIR) $(BIN_DIR)

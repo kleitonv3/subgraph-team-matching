@@ -52,6 +52,7 @@ struct SearchOptions {
     bool recordTrace = false;           // grava os passos (modo visual)
     std::size_t traceLimit = 500000;    // acima disso, só conta os passos
     double timeLimitSeconds = 0.0;      // 0 = sem limite
+    std::uint64_t stepLimit = 0;        // para depois de tantos candidatos (0 = sem limite); usado na calibração
     bool findAll = false;               // continua depois de achar uma equipe ("listar todas")
     // Se informado, a busca para quando o valor virar true (botão "Cancelar" da interface, que roda a
     // busca em outra thread). Consultado junto com o relógio, a cada 1024 passos.
@@ -68,12 +69,13 @@ public:
     //   result  Testing, Fail ou Match
     //   failU, failV  em Fail: a aresta {failU, failV} do molde que não existe na empresa; ou, se a
     //                 falha foi de papel, failU = vértice do molde com papel errado e failV = -1.
-    // Retorna false se a busca deve parar: tempo limite estourado, ou equipe encontrada (Match) quando
-    // o modo "listar todas" está desligado.
+    // Retorna false se a busca deve parar: tempo limite ou limite de candidatos estourado, ou equipe
+    // encontrada (Match) quando o modo "listar todas" está desligado.
     bool step(const int* map, int k, StepResult result, int failU = -1, int failV = -1) {
         ++steps_;
         if (options_.recordTrace) record(map, k, result, failU, failV);
         if (result == StepResult::Match) onMatch(map, k);
+        if (steps_ == options_.stepLimit) stopped_ = true;  // com stepLimit = 0 nunca acontece (steps_ começa em 1)
         if ((steps_ & kClockCheckMask) == 0) checkClock();
         return !stopped_;
     }

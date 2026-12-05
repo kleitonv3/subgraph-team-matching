@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "benchmark.hpp"
+#include "calibration.hpp"
 #include "dataset.hpp"
 #include "format.hpp"
 #include "generator.hpp"
@@ -40,6 +41,7 @@ Comandos:
   --generate-company N       escreve na saída uma empresa gerada com N funcionários
   --generate-pattern K       escreve na saída um molde aleatório com K vértices
   --bench                    roda as séries do benchmark e grava o CSV (veja abaixo)
+  --calibrate                calibra o algoritmo genético e grava os CSVs (veja abaixo)
   --help                     mostra esta ajuda
 
 Opções:
@@ -65,6 +67,12 @@ Opções do --bench:
   --k-n N                    tamanho fixo da empresa na série k crescente (padrão: 20)
   --degree D                 grau médio das empresas geradas (padrão: 6)
 
+Opções do --calibrate:
+  --out ARQUIVO              CSV com uma linha por execução (padrão: results/calibration.csv); o resumo
+                             por opção vai para o mesmo nome com _summary (results/calibration_summary.csv)
+  --budget N                 candidatos por execução (padrão: 50000)
+  --reps R                   execuções (seeds do algoritmo) por instância de treino (padrão: 5)
+
 PRESET pode ser o nome de um arquivo em <data>/presets (sem .txt) ou o caminho de um arquivo.
 
 Exemplos:
@@ -73,6 +81,7 @@ Exemplos:
   teams_bench --run star_team --n 200 --mode nosolution --timeout 30
   teams_bench --generate-company 50 --pattern agile_squad --mode planted --seed 7
   teams_bench --bench --timeout 60
+  teams_bench --calibrate
   teams_bench --run data/hard/case4/pattern.txt --company data/hard/case4/company.txt --solver genetic --ga-mutation neighborhood
 )";
 
@@ -92,12 +101,15 @@ struct Options {
     bool findAll = false;
 
     // --bench
-    std::string out = "results/bench.csv";
+    std::string out;  // vazio = padrão do comando (results/bench.csv ou results/calibration.csv)
     std::string series = "all";
     std::string only;
-    int reps = 3;
+    int reps = 0;  // 0 = padrão do comando (3 no --bench, 5 no --calibrate)
     int maxN = 4096;
     int growKSize = 20;
+
+    // --calibrate
+    int budget = 50000;
 
     // --ga-* (configuração do algoritmo genético)
     GeneticConfig genetic;
@@ -171,7 +183,7 @@ bool parseArgs(int argc, char** argv, Options& options, std::string& error) {
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         std::string value;
-        if (arg == "--list" || arg == "--help" || arg == "-h" || arg == "--bench") {
+        if (arg == "--list" || arg == "--help" || arg == "-h" || arg == "--bench" || arg == "--calibrate") {
             options.command = arg == "-h" ? "--help" : arg;
         } else if (arg == "--run" || arg == "--generate-company" || arg == "--generate-pattern") {
             options.command = arg;
@@ -201,6 +213,8 @@ bool parseArgs(int argc, char** argv, Options& options, std::string& error) {
             if (!needValue(i, value) || !toInt(value, options.maxN)) return false;
         } else if (arg == "--k-n") {
             if (!needValue(i, value) || !toInt(value, options.growKSize)) return false;
+        } else if (arg == "--budget") {
+            if (!needValue(i, value) || !toInt(value, options.budget)) return false;
         } else if (arg == "--n") {
             if (!needValue(i, value) || !toInt(value, options.n)) return false;
         } else if (arg == "--mode") {
@@ -228,6 +242,8 @@ bool parseArgs(int argc, char** argv, Options& options, std::string& error) {
     }
     if (!validateGeneticConfig(options.genetic, error)) return false;
     if (options.command.empty()) options.command = "--help";
+    if (options.reps == 0) options.reps = options.command == "--calibrate" ? 5 : 3;
+    if (options.out.empty()) options.out = options.command == "--calibrate" ? "results/calibration.csv" : "results/bench.csv";
     if (options.companyFile.empty()) options.companyFile = options.dataDir + "/company.txt";
     return true;
 }
@@ -389,6 +405,19 @@ int commandGeneratePattern(const Options& options) {
     return 0;
 }
 
+// Abre um arquivo de saída, criando a pasta se precisar.
+bool openOutput(const std::string& path, std::ofstream& file) {
+    const std::filesystem::path outPath = std::filesystem::u8path(path);
+    std::error_code ec;
+    if (outPath.has_parent_path()) std::filesystem::create_directories(outPath.parent_path(), ec);
+    file.open(outPath, std::ios::binary);
+    if (!file) {
+        std::cerr << "Erro: não foi possível criar " << path << "\n";
+        return false;
+    }
+    return true;
+}
+
 int commandBench(const Options& options) {
     std::string error;
     std::vector<Preset> presets;
@@ -406,15 +435,8 @@ int commandBench(const Options& options) {
         return 1;
     }
 
-    // Cria a pasta do arquivo de saída, se precisar
-    const std::filesystem::path outPath = std::filesystem::u8path(options.out);
-    std::error_code ec;
-    if (outPath.has_parent_path()) std::filesystem::create_directories(outPath.parent_path(), ec);
-    std::ofstream csv(outPath, std::ios::binary);
-    if (!csv) {
-        std::cerr << "Erro: não foi possível criar " << options.out << "\n";
-        return 1;
-    }
+    std::ofstream csv;
+    if (!openOutput(options.out, csv)) return 1;
 
     BenchConfig config;
     config.timeoutSeconds = options.timeout;
@@ -432,6 +454,34 @@ int commandBench(const Options& options) {
     std::cout << "Resultados em " << options.out << "\n\n";
     const int status = runBenchmark(config, presets, csv, std::cout);
     std::cout << "Pronto. Abra a aba Benchmark da interface para ver os gráficos.\n";
+    return status;
+}
+
+int commandCalibrate(const Options& options) {
+    // O resumo vai para o mesmo nome com _summary: results/calibration.csv -> results/calibration_summary.csv
+    std::string summaryPath = options.out;
+    const std::size_t slash = summaryPath.find_last_of("/\\");
+    const std::size_t dot = summaryPath.rfind('.');
+    const bool hasExtension = dot != std::string::npos && (slash == std::string::npos || dot > slash);
+    summaryPath.insert(hasExtension ? dot : summaryPath.size(), "_summary");
+
+    std::ofstream runsCsv;
+    std::ofstream summaryCsv;
+    if (!openOutput(options.out, runsCsv) || !openOutput(summaryPath, summaryCsv)) return 1;
+
+    CalibrationConfig config;
+    config.budget = static_cast<std::uint64_t>(std::max(1, options.budget));
+    config.seedsPerInstance = std::max(1, options.reps);
+    config.averageDegree = options.degree;
+
+    std::cout << "Calibração do algoritmo genético\n";
+    std::cout << "Resultados em " << options.out << " e " << summaryPath << "\n";
+
+    GeneticConfig best;
+    const int status = runCalibration(config, runsCsv, summaryCsv, std::cout, best);
+
+    std::cout << "\nMelhor configuração encontrada:\n  " << describeGeneticConfig(best) << "\n";
+    std::cout << "Para usar no --run:\n  " << geneticConfigFlags(best) << "\n";
     return status;
 }
 
@@ -458,6 +508,7 @@ int main(int argc, char** argv) {
     if (options.command == "--generate-company") return commandGenerateCompany(options);
     if (options.command == "--generate-pattern") return commandGeneratePattern(options);
     if (options.command == "--bench") return commandBench(options);
+    if (options.command == "--calibrate") return commandCalibrate(options);
     std::cout << kUsage << "\n" << geneticOptionsUsage();
     return 0;
 }
