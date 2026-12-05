@@ -1,0 +1,26 @@
+name Molde aleatório (k=8, seed=8)
+vertices 8
+0 Arquiteto - 0.500 0.100
+1 Arquiteto - 0.783 0.217
+2 QA - 0.900 0.500
+3 Designer - 0.783 0.783
+4 Lider - 0.500 0.900
+5 Dev - 0.217 0.783
+6 Dados - 0.100 0.500
+7 Dev - 0.217 0.217
+edges 15
+0 1
+0 2
+0 3
+0 4
+0 5
+0 6
+6 7
+1 2
+1 3
+1 7
+2 6
+2 7
+3 4
+4 5
+4 6

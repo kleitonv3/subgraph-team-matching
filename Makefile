@@ -4,6 +4,7 @@
 #   make          compila tudo: a interface (bin/teams_gui) e a CLI (bin/teams_bench)
 #   make run      abre a interface
 #   make bench    roda o benchmark e grava results/bench.csv (ex.: make bench BENCH_ARGS="--timeout 60")
+#   make hard     roda um solver nos casos difíceis de data/hard (ex.: make hard SOLVER=brute_force)
 #   make clean    apaga os artefatos de build
 #
 # No Windows, use o make do w64devkit (veja o README).
@@ -99,7 +100,7 @@ BENCH_BIN := $(BIN_DIR)/teams_bench$(EXE)
 # ---------------------------------------------------------------------------
 # Alvos
 # ---------------------------------------------------------------------------
-.PHONY: all run bench clean
+.PHONY: all run bench hard clean
 
 all: $(GUI_BIN) $(BENCH_BIN)
 
@@ -109,6 +110,16 @@ run: $(GUI_BIN)
 # Opções extras: make bench BENCH_ARGS="--timeout 60" (veja ./bin/teams_bench --help)
 bench: $(BENCH_BIN)
 	./$(BENCH_BIN) --bench $(BENCH_ARGS)
+
+# Casos difíceis (veja data/hard/README.md). Tempo limite de 60 s por caso; opções extras em HARD_ARGS.
+SOLVER    ?= genetic
+HARD_ARGS ?=
+hard: $(BENCH_BIN)
+	@for c in data/hard/case*; do \
+		echo "=== $$c"; \
+		./$(BENCH_BIN) --run $$c/pattern.txt --company $$c/company.txt --solver $(SOLVER) --timeout 60 $(HARD_ARGS); \
+		echo; \
+	done
 
 clean:
 	rm -rf $(BUILD_DIR) $(BIN_DIR)
