@@ -96,7 +96,9 @@ SizeOutcome runSize(const BenchConfig& config, const SolverInfo& solver, const c
         log << "tempo limite (" << formatDuration(config.timeoutSeconds) << ")";
     } else {
         log << (mode == CompanyMode::Planted ? std::to_string(found) + "/" + std::to_string(reps) + " encontraram"
-                                             : std::string(found > 0 ? "encontrou (!)" : "sem solução"))
+                                             : std::string(found > 0          ? "encontrou (!)"
+                                                           : solver.exhaustive ? "sem solução"
+                                                                               : "não encontrou"))
             << " · " << formatThousands(median(candidates)) << " candidatos · " << formatDuration(median(times) / 1000.0);
     }
     if (reps > 1) log << " (mediana de " << reps << ")";

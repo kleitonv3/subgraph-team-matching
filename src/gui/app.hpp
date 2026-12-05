@@ -114,6 +114,7 @@ private:
     std::unique_ptr<SearchContext> ctx_;
     RunResult result_;
     std::string solverName_;
+    bool solverExhaustive_ = true;  // false: solver heurístico, que não prova "sem solução"
     bool hasRun_ = false;
     double runStartTime_ = 0.0;
     static constexpr std::size_t kNoStep = static_cast<std::size_t>(-1);

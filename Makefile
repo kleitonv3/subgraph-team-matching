@@ -55,7 +55,7 @@ CFLAGS   := -std=c99 -O2 -MMD -MP -I$(RAYLIB_SRC) -I$(RAYGUI_DIR)
 CORE_SRCS   := src/graph.cpp src/context.cpp src/generator.cpp src/dataset.cpp src/format.cpp \
                src/bench_csv.cpp src/solvers/registry.cpp
 # Um arquivo por solver (registrado em src/solvers/registry.cpp)
-SOLVER_SRCS := src/solvers/brute_force.cpp
+SOLVER_SRCS := src/solvers/brute_force.cpp src/solvers/genetic.cpp
 CORE_OBJS   := $(addprefix $(BUILD_DIR)/,$(CORE_SRCS:.cpp=.o) $(SOLVER_SRCS:.cpp=.o))
 
 GUI_CXX_SRCS := src/gui/main.cpp src/gui/app.cpp src/gui/theme.cpp src/gui/layout.cpp src/gui/graph_view.cpp \

@@ -129,6 +129,9 @@ struct SolverInfo {
     const char* id;           // usado na linha de comando e no CSV (ex.: "brute_force")
     const char* displayName;  // mostrado na interface (ex.: "Força bruta")
     SolverFn run;
+    // true se o solver testa todas as possibilidades: quando não acha, pode afirmar "sem solução".
+    // Solvers heurísticos (algoritmo genético) só podem dizer "nenhuma equipe encontrada".
+    bool exhaustive;
 };
 
 // Todos os solvers registrados (src/solvers/registry.cpp).

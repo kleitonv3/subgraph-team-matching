@@ -321,8 +321,10 @@ int commandRun(const Options& options) {
         }
     } else if (result.timedOut) {
         std::cout << "Resultado: tempo limite estourado (" << formatDuration(options.timeout) << ") sem encontrar equipe\n";
-    } else {
+    } else if (solver->exhaustive) {
         std::cout << "Resultado: sem solução\n";
+    } else {
+        std::cout << "Resultado: nenhuma equipe encontrada (busca heurística: não prova que não existe)\n";
     }
 
     std::cout << "\nCandidatos testados: " << formatThousands(result.steps) << "\n";

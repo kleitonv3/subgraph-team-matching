@@ -185,6 +185,7 @@ void App::startRun() {
 
     const SolverInfo& solver = allSolvers()[selectedSolver_];
     solverName_ = solver.displayName;
+    solverExhaustive_ = solver.exhaustive;
 
     SearchOptions options;
     options.recordTrace = true;
@@ -493,7 +494,7 @@ void App::drawCompanyView(bool inputEnabled, const GraphHighlight* highlight) {
             status = "Tempo limite (" + formatDuration(kGuiTimeLimitSeconds) + ")";
             color = theme::kWarning;
         } else {
-            status = "Sem solução";
+            status = solverExhaustive_ ? "Sem solução" : "Nenhuma equipe encontrada";
         }
         drawTextRight(fonts_.bodyBold, status, right, 80, color);
         const std::string stats = solverName_ + " · " + formatCount(result_.steps, "candidato", "candidatos") + " · " +
@@ -646,7 +647,9 @@ void App::drawTeam(float x, float y, float width) {
     if (!result_.found) {
         const char* text = result_.cancelled ? "Busca cancelada antes de encontrar uma equipe."
                            : result_.timedOut ? "Tempo limite atingido sem encontrar uma equipe."
-                                              : "Nenhuma equipe atende ao molde nesta empresa.";
+                           : solverExhaustive_
+                               ? "Nenhuma equipe atende ao molde nesta empresa."
+                               : "O algoritmo desistiu sem encontrar uma equipe (ele não prova que não exista).";
         for (const std::string& line : wrapText(fonts_.small, text, width)) {
             drawText(fonts_.small, line.c_str(), x, y, theme::kTextSecondary);
             y += 18;

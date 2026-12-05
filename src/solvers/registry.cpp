@@ -7,10 +7,12 @@
 #include "solver.hpp"
 
 bool bruteForce(const Graph& pattern, const Graph& company, SearchContext& ctx, std::vector<int>& mapping);
+bool geneticAlgorithm(const Graph& pattern, const Graph& company, SearchContext& ctx, std::vector<int>& mapping);
 
 const std::vector<SolverInfo>& allSolvers() {
     static const std::vector<SolverInfo> solvers = {
-        {"brute_force", "Força bruta", bruteForce},
+        {"brute_force", "Força bruta", bruteForce, true},
+        {"genetic", "Algoritmo genético", geneticAlgorithm, false},
     };
     return solvers;
 }
