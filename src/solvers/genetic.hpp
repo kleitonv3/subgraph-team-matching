@@ -38,6 +38,14 @@ enum class MutationKind
     Neighborhood, // prefere quem colabora com alguém escolhido para uma posição vizinha no molde
 };
 
+// Quem forma a próxima geração.
+enum class PerpetuationKind
+{
+    Generational, // os filhos substituem todos os pais
+    Elitism,      // os melhores pais passam direto, e os filhos completam o resto
+    SteadyState,  // cada filho entra no lugar do pior indivíduo, se for melhor que ele
+};
+
 struct GeneticConfig
 {
     int populationSize = 100;                                // quantos indivíduos existem em cada geração
@@ -48,7 +56,10 @@ struct GeneticConfig
     double crossoverRate = 0.9;                              // chance de um par de pais cruzar (senão, os filhos são cópias)
     MutationKind mutation = MutationKind::Random;            // como o funcionário novo é escolhido
     double mutationRate = 0.1;                               // chance de cada gene sofrer mutação
+    PerpetuationKind perpetuation = PerpetuationKind::Elitism; // quem forma a próxima geração
+    int eliteCount = 2;                                      // no elitismo, quantos dos melhores passam direto
     int maxGenerations = 1000;                               // limite de gerações antes de desistir
+    int stagnationLimit = 200;                               // desiste após tantas gerações sem melhorar (0 = nunca)
     std::uint64_t seed = 1;                                  // seed dos sorteios (mesma seed = mesmo resultado)
 };
 

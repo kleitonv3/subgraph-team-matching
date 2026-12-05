@@ -15,6 +15,7 @@
 #include "genetic.hpp"
 
 #include <algorithm> // std::sort
+#include <utility>   // std::swap
 #include <vector>
 
 #include "generator.hpp" // Random: sorteios reprodutíveis a partir de uma seed
@@ -609,6 +610,183 @@ namespace
             }
         }
     }
+
+    /**
+     * Cria dois filhos: escolhe dois pais pela seleção, cruza, repara e aplica a mutação.
+     * Nesse passo os filhos ainda não são avaliados.
+     *
+     * @param population A população atual, ordenada do melhor para o pior.
+     * @param pattern O molde da equipe.
+     * @param company O grafo social da empresa.
+     * @param candidates Os candidatos de cada posição.
+     * @param config A configuração do algoritmo.
+     * @param random O gerador de números aleatórios.
+     * @param childA Saída: o primeiro filho.
+     * @param childB Saída: o segundo filho.
+     */
+    void makeChildren(const std::vector<Individual> &population, const Graph &pattern, const Graph &company,
+                      const std::vector<std::vector<int>> &candidates, const GeneticConfig &config, Random &random,
+                      Individual &childA, Individual &childB)
+    {
+        // Os filhos começam como cópias dos pais; o cruzamento troca genes entre eles.
+        childA = population[selectParent(population, config, random)];
+        childB = population[selectParent(population, config, random)];
+
+        crossover(childA, childB, config, random);
+        repair(childA, candidates, random);
+        repair(childB, candidates, random);
+
+        mutate(childA, pattern, company, candidates, config, random);
+        mutate(childB, pattern, company, candidates, config, random);
+    }
+
+    /**
+     * Uma geração nos modos geracional e elitismo: monta uma população nova de filhos, que substitui a atual.
+     * No elitismo, os `eliteCount` melhores da população atual entram primeiro na nova, sem mudar (e sem ser
+     * avaliados de novo, porque já têm nota). Assim a melhor equipe já vista nunca se perde.
+     *
+     * @param population A população atual, ordenada do melhor para o pior. No fim, vira a nova população.
+     * @param pattern O molde da equipe.
+     * @param company O grafo social da empresa.
+     * @param ctx O contexto da busca, usado para registrar os passos.
+     * @param candidates Os candidatos de cada posição.
+     * @param config A configuração do algoritmo.
+     * @param random O gerador de números aleatórios.
+     * @return true se a busca deve continuar, false se deve parar (resposta do ctx.step).
+     */
+    bool replaceGeneration(std::vector<Individual> &population, const Graph &pattern, const Graph &company,
+                           SearchContext &ctx, const std::vector<std::vector<int>> &candidates,
+                           const GeneticConfig &config, Random &random)
+    {
+        int size = config.populationSize;
+        std::vector<Individual> children;
+
+        if (config.perpetuation == PerpetuationKind::Elitism)
+        {
+            for (int i = 0; i < config.eliteCount && i < size; ++i)
+            {
+                children.push_back(population[i]); // os melhores passam direto
+            }
+        }
+
+        while (static_cast<int>(children.size()) < size)
+        {
+            Individual childA;
+            Individual childB;
+            makeChildren(population, pattern, company, candidates, config, random, childA, childB);
+
+            if (!evaluate(pattern, company, ctx, childA, config.fitness))
+            {
+                return false;
+            }
+
+            children.push_back(childA);
+
+            // Com população de tamanho ímpar, o último par só aproveita o primeiro filho.
+            if (static_cast<int>(children.size()) < size)
+            {
+                if (!evaluate(pattern, company, ctx, childB, config.fitness))
+                {
+                    return false;
+                }
+
+                children.push_back(childB);
+            }
+        }
+
+        population = children;
+        return true;
+    }
+
+    /**
+     * Steady-state: o filho entra no lugar do pior indivíduo da população, mas só se for melhor que ele (senão,
+     * é descartado). Depois, o filho "sobe" até a posição certa, para a população continuar ordenada do melhor
+     * para o pior (insertion sort).
+     *
+     * @param population A população, ordenada do melhor para o pior.
+     * @param child O filho, já avaliado.
+     */
+    void replaceWorst(std::vector<Individual> &population, const Individual &child)
+    {
+        int last = static_cast<int>(population.size()) - 1;
+
+        if (!betterThan(child, population[last]))
+        {
+            return; // não é melhor que o pior: descartado
+        }
+
+        population[last] = child;
+
+        for (int i = last; i > 0 && betterThan(population[i], population[i - 1]); --i)
+        {
+            std::swap(population[i], population[i - 1]);
+        }
+    }
+
+    /**
+     * Uma "geração" no modo steady-state: nascem `populationSize` filhos, de dois em dois, e cada um entra na
+     * população na hora (no lugar do pior, se for melhor que ele). Os próximos pais já podem ser esses filhos.
+     *
+     * @param population A população atual, ordenada do melhor para o pior (e que continua ordenada).
+     * @param pattern O molde da equipe.
+     * @param company O grafo social da empresa.
+     * @param ctx O contexto da busca, usado para registrar os passos.
+     * @param candidates Os candidatos de cada posição.
+     * @param config A configuração do algoritmo.
+     * @param random O gerador de números aleatórios.
+     * @return true se a busca deve continuar, false se deve parar (resposta do ctx.step).
+     */
+    bool steadyStateGeneration(std::vector<Individual> &population, const Graph &pattern, const Graph &company,
+                               SearchContext &ctx, const std::vector<std::vector<int>> &candidates,
+                               const GeneticConfig &config, Random &random)
+    {
+        for (int born = 0; born < config.populationSize; born += 2)
+        {
+            Individual childA;
+            Individual childB;
+            makeChildren(population, pattern, company, candidates, config, random, childA, childB);
+
+            if (!evaluate(pattern, company, ctx, childA, config.fitness))
+            {
+                return false;
+            }
+
+            replaceWorst(population, childA);
+
+            if (born + 1 < config.populationSize)
+            {
+                if (!evaluate(pattern, company, ctx, childB, config.fitness))
+                {
+                    return false;
+                }
+
+                replaceWorst(population, childB);
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Encontra a maior nota da população.
+     *
+     * @param population A população.
+     * @return A nota do melhor indivíduo.
+     */
+    double bestFitness(const std::vector<Individual> &population)
+    {
+        double best = population[0].fitness;
+
+        for (const Individual &individual : population)
+        {
+            if (individual.fitness > best)
+            {
+                best = individual.fitness;
+            }
+        }
+
+        return best;
+    }
 }
 
 /**
@@ -643,40 +821,43 @@ bool geneticAlgorithm(const Graph &pattern, const Graph &company, SearchContext 
         population.push_back(individual);
     }
 
-    // Próximas gerações: os filhos nascem em pares, de dois pais escolhidos pela seleção.
+    // Para o critério de estagnação: a melhor nota já vista e em que geração ela apareceu.
+    double best = stop ? 0.0 : bestFitness(population);
+    int lastImprovement = 0;
+
+    // Próximas gerações, até achar a equipe, chegar no limite de gerações ou estagnar.
     for (int generation = 1; generation < config.maxGenerations && !stop; ++generation)
     {
-        // Ordena do melhor para o pior (a seleção por ranking depende dessa ordem).
+        // Ordena do melhor para o pior.
         std::sort(population.begin(), population.end(), betterThan);
 
-        std::vector<Individual> children;
-
-        while (static_cast<int>(children.size()) < config.populationSize && !stop)
+        if (config.perpetuation == PerpetuationKind::SteadyState)
         {
-            // Os filhos começam como cópias dos pais; o cruzamento troca genes entre eles.
-            Individual childA = population[selectParent(population, config, random)];
-            Individual childB = population[selectParent(population, config, random)];
-
-            crossover(childA, childB, config, random);
-            repair(childA, candidates, random);
-            repair(childB, candidates, random);
-
-            mutate(childA, pattern, company, candidates, config, random);
-            mutate(childB, pattern, company, candidates, config, random);
-
-            stop = !evaluate(pattern, company, ctx, childA, config.fitness);
-            children.push_back(childA);
-
-            // Com população de tamanho ímpar, o último par só aproveita o primeiro filho.
-            if (!stop && static_cast<int>(children.size()) < config.populationSize)
-            {
-                stop = !evaluate(pattern, company, ctx, childB, config.fitness);
-                children.push_back(childB);
-            }
+            stop = !steadyStateGeneration(population, pattern, company, ctx, candidates, config, random);
         }
 
-        // Os filhos substituem os pais (o passo 6 traz as outras formas de perpetuação).
-        population = children;
+        else
+        {
+            stop = !replaceGeneration(population, pattern, company, ctx, candidates, config, random);
+        }
+
+        if (stop)
+        {
+            break; // achou a equipe ou estourou o tempo
+        }
+
+        double generationBest = bestFitness(population);
+
+        if (generationBest > best)
+        {
+            best = generationBest;
+            lastImprovement = generation;
+        }
+
+        else if (config.stagnationLimit > 0 && generation - lastImprovement >= config.stagnationLimit)
+        {
+            break; // estagnou: muitas gerações sem melhorar a melhor nota
+        }
     }
 
     // O contexto conta os Match registrados pelo evaluate e guarda uma cópia da primeira equipe válida.
