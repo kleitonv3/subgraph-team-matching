@@ -11,20 +11,24 @@ A empresa é modelada como um **grafo social** e a equipe desejada como um **gra
 procura um subgrupo de funcionários que se encaixe no molde, o que é uma instância de
 **Isomorfismo de Subgrafos** (NP-Completo).
 
-Nesta etapa da disciplina:
-1. A solução é por **força bruta**: testar as possibilidades até encontrar uma que sirva.
-2. É preciso descobrir **até que tamanho de entrada** a força bruta responde em tempo viável.
-3. Uma **interface gráfica** mostra o passo a passo dos candidatos testados.
+Etapas da disciplina:
+1. **Etapas 2 e 3:** solução por **força bruta** (testar as possibilidades até encontrar uma que sirva),
+   descobrir **até que tamanho de entrada** ela responde em tempo viável, uma **interface gráfica** com o
+   passo a passo dos candidatos testados e um experimento com **LLMs generalistas** (seção 10).
+2. **Etapa 4:** casos mais difíceis, uma solução por **algoritmo genético** e a comparação força bruta ×
+   LLM × algoritmo genético (seção 12).
 
 ### Quem faz o quê
 
 | Parte | Responsável |
 |---|---|
-| Algoritmo de solução (`src/solvers/brute_force.cpp`) | **Kleiton** |
+| Força bruta (`src/solvers/brute_force.cpp`) | **Kleiton** |
+| Algoritmo genético (`src/solvers/genetic.cpp`, Etapa 4) | Claude, em passos pequenos revisados pelo Kleiton |
 | Todo o resto: estruturas, leitura de arquivos, presets, gerador, tracer, interface, benchmark, Makefile | Claude |
 
-O repositório nunca recebe código de solução escrito pelo Claude. Para testar a interface antes de o
-algoritmo ficar pronto, o Claude usa um solver descartável que fica fora do repositório.
+A força bruta foi escrita pelo Kleiton; o Claude nunca altera esse arquivo. Na Etapa 4, por falta de tempo
+no fim do semestre, o algoritmo genético é escrito pelo Claude, um passo de cada vez, e cada passo só entra
+no repositório depois que o Kleiton revisa e entende o código.
 
 ---
 
@@ -393,3 +397,113 @@ O Kleiton revisa o diff e faz o merge, e só então começa a fase seguinte. Os 
 - **Primeira equipe ou todas:** o contexto decide pelo retorno de `step` no `Match`; o padrão é parar
   na primeira (seção 4).
 - **Benchmark com duas séries:** n crescente com k fixo, e k crescente com n fixo (seção 10, Fase 6).
+
+---
+
+## 12. Etapa 4 — Algoritmo genético
+
+### O que o professor pediu
+1. Restringir os casos de teste até que nem a força bruta nem a LLM consigam gerar a solução em tempo hábil
+   (entradas maiores, mais opções de escolha ou contextos em que as possibilidades explodem).
+2. Implementar uma solução por **algoritmo genético** e encontrar, de forma empírica, a melhor configuração
+   para: a) tamanho da população; b) fitness; c) seleção; d) cruzamento; e) mutação; f) perpetuação dos
+   descendentes; g) critério de parada.
+3. Comparar o desempenho de força bruta × LLM × algoritmo genético, com honestidade: um resultado negativo
+   também é uma contribuição.
+
+### Fluxo de trabalho
+Sem branches nem PRs nesta etapa: o trabalho vai direto na `main`. O Claude implementa um passo, para, o
+Kleiton revisa e entende, e só então é feito o commit e o próximo passo começa.
+
+### Ideia geral
+Um algoritmo genético não testa todas as possibilidades. Ele mantém uma **população** de candidatos (equipes,
+válidas ou não), dá uma nota a cada um (**fitness**) e, a cada **geração**, cria candidatos novos combinando
+os melhores (**seleção** e **cruzamento**) e fazendo pequenas alterações aleatórias (**mutação**). Os
+melhores sobrevivem (**perpetuação**) até a equipe ser encontrada ou o algoritmo desistir (**critério de
+parada**). É uma busca heurística: costuma achar a resposta muito mais rápido que a força bruta quando ela
+existe, mas não tem garantia de achar.
+
+### Cromossomo
+- Um indivíduo é um vetor de `k` genes: o gene `j` é o funcionário escolhido para a posição `j` do molde. É
+  o mesmo formato do `mapping` da força bruta, então o resto do sistema (interface, validação) funciona sem
+  mudanças.
+- **O papel nunca está errado:** o gene `j` só recebe funcionários com o papel da posição `j` (a "lista de
+  candidatos" da posição). Assim, o algoritmo só precisa se preocupar com as colaborações.
+- **Ninguém se repete:** quando um cruzamento ou uma mutação deixa o mesmo funcionário em duas posições, um
+  **reparo** troca o repetido por outro funcionário livre com o papel certo.
+- Se algum papel tem menos funcionários na empresa do que posições no molde, não existe equipe: o algoritmo
+  responde "sem solução" sem avaliar nenhum candidato. (É o único caso em que ele consegue afirmar isso.)
+
+### População inicial
+Cada indivíduo começa com, para cada posição, um funcionário sorteado entre os candidatos daquela posição
+(sem repetir ninguém dentro do indivíduo).
+
+### Fitness (item b)
+- **F1, arestas satisfeitas:** quantas das `m` colaborações exigidas pelo molde existem entre os funcionários
+  escolhidos (de 0 a `m`).
+- **F2, arestas + posições completas:** F1 mais um bônus de 0,5 para cada posição do molde em que **todas**
+  as colaborações exigidas daquela posição existem. A ideia é premiar candidatos que já têm "pedaços" certos
+  da equipe.
+- Em qualquer versão, o indivíduo é uma **equipe válida** quando tem as `m` colaborações (fitness máxima).
+
+### Seleção (item c)
+Escolhe quais indivíduos viram pais da próxima geração.
+- **Roleta:** a chance de cada indivíduo ser escolhido é proporcional à sua fitness.
+- **Torneio:** sorteia `t` indivíduos (2 ou 3) e o melhor deles é escolhido.
+- **Ranking:** ordena a população pela fitness e a chance é proporcional à posição no ranking (o melhor tem a
+  maior chance), o que evita que um indivíduo muito melhor domine a roleta cedo demais.
+
+### Cruzamento (item d)
+Combina dois pais para gerar filhos, com uma probabilidade (taxa de cruzamento); se não houver cruzamento,
+os filhos são cópias dos pais.
+- **Um ponto:** sorteia um corte; o filho recebe os genes do pai A até o corte e os do pai B depois dele.
+- **Dois pontos:** dois cortes; o trecho do meio vem do pai B.
+- **Uniforme:** cada gene vem do pai A ou do pai B com 50% de chance.
+Como o gene `j` dos dois pais sempre tem o papel da posição `j`, o filho também tem; repetições são
+corrigidas pelo reparo.
+
+### Mutação (item e)
+Cada gene muda com uma probabilidade pequena (taxa de mutação).
+- **Aleatória:** troca o funcionário por outro sorteado entre os candidatos da posição.
+- **Guiada por vizinhança:** dá preferência a funcionários que colaboram com alguém já escolhido para uma
+  posição vizinha no molde (se não houver nenhum, sorteia como na aleatória). Usa a estrutura do grafo para
+  tentar consertar uma colaboração que falta.
+
+### Perpetuação dos descendentes (item f)
+Decide quem forma a próxima geração.
+- **Geracional:** os filhos substituem todos os pais.
+- **Elitismo:** os melhores pais (1 ou 2) passam direto para a próxima geração, e os filhos completam o resto.
+- **Steady-state:** a cada passo nascem poucos filhos, que entram no lugar dos piores indivíduos se forem
+  melhores que eles.
+
+### Critério de parada (item g)
+O algoritmo para no que acontecer primeiro:
+- achou uma equipe válida;
+- chegou ao limite de gerações;
+- passou um número de gerações sem melhorar a melhor fitness (estagnação);
+- o tempo limite do contexto estourou (`ctx.step` retornou `false`).
+
+### Integração com o resto do sistema
+- **Cada avaliação de fitness é um `ctx.step`:** `Match` quando o indivíduo é uma equipe válida, ou `Fail`
+  com a primeira colaboração que falta. Assim a interface reproduz o algoritmo genético passo a passo, e o
+  benchmark compara "candidatos avaliados" diretamente com a força bruta.
+- **Reprodutível:** os sorteios usam o gerador de números aleatórios do projeto com uma `seed`; a mesma
+  configuração dá sempre o mesmo resultado.
+- **Configurável:** as opções de cada item ficam numa estrutura de configuração (com valores padrão), que a
+  linha de comando pode alterar para os experimentos de calibração.
+- **Limitação:** o algoritmo genético nunca consegue afirmar que **não existe** equipe (exceto pela falta de
+  papéis); nos casos sem solução, ele sempre termina "sem encontrar". Isso entra na comparação como resultado.
+
+### Passos
+| Passo | O que entra |
+|---|---|
+| 1 | Este desenho no SPEC e a atualização do CLAUDE.md |
+| 2 | Esqueleto: configuração, cromossomo, população inicial, fitness e registro do solver (ainda uma busca aleatória) |
+| 3 | Seleção |
+| 4 | Cruzamento e reparo |
+| 5 | Mutação |
+| 6 | Perpetuação e critério de parada (algoritmo completo) |
+| 7 | Novos casos difíceis (item 1 do professor) |
+| 8 | Calibração empírica: comando que roda as combinações, CSV com os resultados e escolha da melhor configuração |
+| 9 | Novos testes com LLM, usando os casos difíceis |
+| 10 | Comparação força bruta × LLM × algoritmo genético |
