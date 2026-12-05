@@ -133,6 +133,22 @@ namespace
     int randomFreeCandidate(const std::vector<int> &genes, const std::vector<int> &positionCandidates, Random &random)
     {
         int k = static_cast<int>(genes.size());
+        int size = static_cast<int>(positionCandidates.size());
+
+        // Tentativa de otimização: sorteia direto da lista e confere se está livre.
+        // O indivíduo usa só k funcionários, então numa empresa grande quase todo candidato está livre
+        // e a primeira tentativa já dá certo. Cada candidato livre continua com a mesma chance de sair.
+        for (int attempt = 0; attempt < 10; ++attempt)
+        {
+            int person = positionCandidates[random.below(size)];
+
+            if (!alreadyInUse(genes, k, person))
+            {
+                return person;
+            }
+        }
+
+        // Muitas tentativas sem sucesso (quase todos os candidatos estão em uso): monta a lista dos livres.
         std::vector<int> free;
 
         for (int person : positionCandidates)
@@ -543,20 +559,27 @@ namespace
         int k = static_cast<int>(genes.size());
         std::vector<int> preferred; // livres que colaboram com o escolhido de alguma posição vizinha
 
-        for (int person : positionCandidates)
+        // Percorre os colaboradores, na empresa, de quem ocupa as posições vizinhas de j.
+        for (int neighbor : pattern.neighbors(j))
         {
-            if (alreadyInUse(genes, k, person))
+            for (int person : company.neighbors(genes[neighbor]))
             {
-                continue; // já está no indivíduo
-            }
-
-            for (int neighbor : pattern.neighbors(j))
-            {
-                if (company.hasEdge(person, genes[neighbor]))
+                if (company.role(person) != pattern.role(j))
                 {
-                    preferred.push_back(person);
-                    break; // basta colaborar com um vizinho
+                    continue; // papel errado para a posição j
                 }
+
+                if (alreadyInUse(genes, k, person))
+                {
+                    continue; // já está no indivíduo
+                }
+
+                if (alreadyInUse(preferred, static_cast<int>(preferred.size()), person))
+                {
+                    continue; // já entrou na lista (colabora com mais de um vizinho)
+                }
+
+                preferred.push_back(person);
             }
         }
 

@@ -45,7 +45,7 @@ A força bruta testa todas as formas de colocar k funcionários diferentes nas k
 n!/(n − k)! candidatos, a cerca de 175 milhões de candidatos por segundo (medido no benchmark da Etapa 3).
 Nos 5 casos, ela estoura o tempo limite de 60 s depois de testar de 5 a 6 bilhões de candidatos.
 
-| Caso | Candidatos no total | Tempo para testar todos | Tempo até a equipe que o AG encontrou |
+| Caso | Candidatos no total | Tempo para testar todos | Tempo até uma equipe que o AG encontrou |
 |---|---|---|---|
 | `case1` | 7,5 × 10¹⁵ | ~1,4 ano | ~125 dias |
 | `case2` | 7,5 × 10¹⁵ | ~1,4 ano (necessário para provar que não há equipe) | — |
@@ -53,8 +53,8 @@ Nos 5 casos, ela estoura o tempo limite de 60 s depois de testar de 5 a 6 bilhõ
 | `case4` | 9,4 × 10³⁵ | ~1,7 × 10²⁰ anos | (o AG ainda não encontrou) |
 | `case5` | 5,2 × 10⁴¹ | ~9 × 10²⁵ anos | (o AG ainda não encontrou) |
 
-A última coluna é a posição, na ordem em que a força bruta testa os candidatos, da equipe que o algoritmo
-genético encontrou. A força bruta para na primeira equipe válida, então ela pode achar outra antes, mas não
+A última coluna é a posição, na ordem em que a força bruta testa os candidatos, de uma equipe válida que o
+algoritmo genético encontrou. A força bruta para na primeira equipe válida, então ela pode achar outra antes, mas não
 depois desse ponto.
 
 ## Resultados
@@ -64,8 +64,8 @@ Algoritmo genético com a configuração padrão do passo 6, **antes da calibra�
 
 | Caso | Força bruta (60 s) | Algoritmo genético (padrão) |
 |---|---|---|
-| `case1` | tempo limite, sem equipe | equipe encontrada em 3.766 candidatos (5 ms) |
-| `case2` | tempo limite, sem resposta | desistiu por estagnação após 22.444 candidatos (não prova nada) |
-| `case3` | tempo limite, sem equipe | equipe encontrada em 7.115 candidatos (15 ms) |
-| `case4` | tempo limite, sem equipe | desistiu por estagnação após 28.030 candidatos |
-| `case5` | tempo limite, sem equipe | desistiu por estagnação após 32.930 candidatos |
+| `case1` | tempo limite, sem equipe | equipe encontrada em 9.334 candidatos (5 ms) |
+| `case2` | tempo limite, sem resposta | desistiu por estagnação após 33.518 candidatos (não prova nada) |
+| `case3` | tempo limite, sem equipe | equipe encontrada em 18.539 candidatos (8 ms) |
+| `case4` | tempo limite, sem equipe | desistiu por estagnação após 40.966 candidatos |
+| `case5` | tempo limite, sem equipe | desistiu por estagnação após 25.286 candidatos |
