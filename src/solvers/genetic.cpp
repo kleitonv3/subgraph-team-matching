@@ -122,6 +122,30 @@ namespace
     }
 
     /**
+     * Sorteia, entre os candidatos de uma posição, um funcionário que não aparece em nenhum gene do indivíduo.
+     *
+     * @param genes Os genes do indivíduo (posições ainda vazias valem -1).
+     * @param positionCandidates Os candidatos da posição (os funcionários com o papel dela).
+     * @param random O gerador de números aleatórios.
+     * @return O funcionário sorteado.
+     */
+    int randomFreeCandidate(const std::vector<int> &genes, const std::vector<int> &positionCandidates, Random &random)
+    {
+        int k = static_cast<int>(genes.size());
+        std::vector<int> free;
+
+        for (int person : positionCandidates)
+        {
+            if (!alreadyInUse(genes, k, person)) // verifica todas as posições
+            {
+                free.push_back(person);
+            }
+        }
+
+        return free[random.below(static_cast<int>(free.size()))];
+    }
+
+    /**
      * Cria um indivíduo aleatório: para cada posição, sorteia um funcionário entre os candidatos da posição
      * que ainda não foi usado.
      *
@@ -137,18 +161,7 @@ namespace
 
         for (int j = 0; j < k; ++j)
         {
-            // Só os candidatos da posição que ainda estão livres (hasEnoughPeople garante que sempre há algum)
-            std::vector<int> free;
-
-            for (int person : candidates[j])
-            {
-                if (!alreadyInUse(individual.genes, j, person))
-                {
-                    free.push_back(person);
-                }
-            }
-
-            individual.genes[j] = free[random.below(static_cast<int>(free.size()))];
+            individual.genes[j] = randomFreeCandidate(individual.genes, candidates[j], random);
         }
 
         return individual;
@@ -352,6 +365,156 @@ namespace
 
         return 0; // não acontece: todos os tipos estão no switch
     }
+
+    /**
+     * Troca o gene da posição j entre dois filhos. É a operação básica dos três tipos de cruzamento: os filhos
+     * começam como cópias dos pais, e o cruzamento decide quais posições trocar.
+     *
+     * @param childA O primeiro filho.
+     * @param childB O segundo filho.
+     * @param j A posição a ser trocada.
+     */
+    void swapGene(Individual &childA, Individual &childB, int j)
+    {
+        int temp = childA.genes[j];
+        childA.genes[j] = childB.genes[j];
+        childB.genes[j] = temp;
+    }
+
+    /**
+     * Cruzamento de um ponto: sorteia um corte entre 1 e k - 1 e troca todos os genes a partir dele.
+     *
+     * Exemplo com k = 5 e corte 2: A = [a0 a1 a2 a3 a4] e B = [b0 b1 b2 b3 b4] viram
+     * [a0 a1 b2 b3 b4] e [b0 b1 a2 a3 a4].
+     *
+     * @param childA O primeiro filho (começa como cópia do pai A).
+     * @param childB O segundo filho (começa como cópia do pai B).
+     * @param random O gerador de números aleatórios.
+     */
+    void onePointCrossover(Individual &childA, Individual &childB, Random &random)
+    {
+        int k = static_cast<int>(childA.genes.size());
+        int cut = 1 + random.below(k - 1); // entre 1 e k - 1: cada filho fica com pelo menos um gene de cada pai
+
+        for (int j = cut; j < k; ++j)
+        {
+            swapGene(childA, childB, j); // Troca cada um dos genes depois do corte
+        }
+    }
+
+    /**
+     * Cruzamento de dois pontos: sorteia dois cortes e troca só os genes entre eles.
+     * [primeiro_corte, segundo_corte) é o intervalo fechado à esquerda e aberto à direita.
+     *
+     * Exemplo com k = 5 e cortes 1 e 3: A = [a0 a1 a2 a3 a4] e B = [b0 b1 b2 b3 b4] viram
+     * [a0 b1 b2 a3 a4] e [b0 a1 a2 b3 b4].
+     *
+     * @param childA O primeiro filho (começa como cópia do pai A).
+     * @param childB O segundo filho (começa como cópia do pai B).
+     * @param random O gerador de números aleatórios.
+     */
+    void twoPointCrossover(Individual &childA, Individual &childB, Random &random)
+    {
+        int k = static_cast<int>(childA.genes.size());
+        int first = 1 + random.below(k - 1);
+        int second = 1 + random.below(k - 1);
+
+        if (first > second)
+        {
+            int temp = first;
+            first = second;
+            second = temp;
+        }
+
+        // Se os cortes caírem no mesmo lugar, nada é trocado e os filhos ficam iguais aos pais.
+        for (int j = first; j < second; ++j)
+        {
+            swapGene(childA, childB, j);
+        }
+    }
+
+    /**
+     * Cruzamento uniforme: cada posição é trocada com 50% de chance, independente das outras.
+     *
+     * @param childA O primeiro filho (começa como cópia do pai A).
+     * @param childB O segundo filho (começa como cópia do pai B).
+     * @param random O gerador de números aleatórios.
+     */
+    void uniformCrossover(Individual &childA, Individual &childB, Random &random)
+    {
+        int k = static_cast<int>(childA.genes.size());
+
+        for (int j = 0; j < k; ++j)
+        {
+            if (random.below(2) == 1)
+            {
+                swapGene(childA, childB, j);
+            }
+        }
+    }
+
+    /**
+     * Cruza dois filhos (que começam como cópias dos pais) com o tipo de cruzamento da configuração. O
+     * cruzamento só acontece com chance `crossoverRate`; senão, os filhos continuam cópias dos pais.
+     *
+     * Como o gene j dos dois pais sempre tem o papel da posição j, o filho também tem.
+     *
+     * @param childA O primeiro filho (começa como cópia do pai A).
+     * @param childB O segundo filho (começa como cópia do pai B).
+     * @param config A configuração do algoritmo.
+     * @param random O gerador de números aleatórios.
+     */
+    void crossover(Individual &childA, Individual &childB, const GeneticConfig &config, Random &random)
+    {
+        if (childA.genes.size() < 2)
+        {
+            return; // com uma posição só, não há o que combinar
+        }
+
+        if (random.uniform() >= config.crossoverRate) // Deve haver cruzamento ou não?
+        {
+            return; // sem cruzamento: os filhos são cópias dos pais
+        }
+
+        switch (config.crossover)
+        {
+        case CrossoverKind::OnePoint:
+            onePointCrossover(childA, childB, random);
+            break;
+        case CrossoverKind::TwoPoint:
+            twoPointCrossover(childA, childB, random);
+            break;
+        case CrossoverKind::Uniform:
+            uniformCrossover(childA, childB, random);
+            break;
+        }
+    }
+
+    /**
+     * Reparo: depois do cruzamento, o mesmo funcionário pode ter ficado em duas posições (ele veio de um pai
+     * numa posição e do outro pai em outra). A primeira ocorrência fica, e cada repetição é trocada por um
+     * funcionário livre sorteado entre os candidatos da posição.
+     *
+     * Exemplo: A = [Ana, Bia, Caio] e B = [Davi, Ana, Eva] (Ana tem o papel das posições 0 e 1). Com corte 1, o
+     * filho [Ana, Ana, Eva] repete a Ana, e a posição 1 recebe outro funcionário livre com o papel dela.
+     *
+     * @param individual O indivíduo a ser reparado.
+     * @param candidates Os candidatos de cada posição.
+     * @param random O gerador de números aleatórios.
+     */
+    void repair(Individual &individual, const std::vector<std::vector<int>> &candidates, Random &random)
+    {
+        int k = static_cast<int>(individual.genes.size());
+
+        for (int j = 0; j < k; ++j)
+        {
+            if (alreadyInUse(individual.genes, j, individual.genes[j]))
+            {
+                // Repetido, já aparece numa posição anterior então trocamos o atual
+                individual.genes[j] = randomFreeCandidate(individual.genes, candidates[j], random);
+            }
+        }
+    }
 }
 
 /**
@@ -375,29 +538,18 @@ bool geneticAlgorithm(const Graph &pattern, const Graph &company, SearchContext 
 
     std::vector<std::vector<int>> candidates = buildCandidates(pattern, company);
     Random random(config.seed);
-    bool foundMatch = false;
-    bool stop = false;
+    bool stop = false; // vira true quando o ctx.step manda parar (achou a equipe ou estourou o tempo)
 
     // Geração 0: população inicial aleatória.
     std::vector<Individual> population;
-
     for (int i = 0; i < config.populationSize && !stop; ++i)
     {
         Individual individual = randomIndividual(candidates, random);
-
-        bool keepGoing = evaluate(pattern, company, ctx, individual, config.fitness);
-
-        // Se o indivíduo satisfaz todas as arestas do padrão, encontramos uma solução.
-        if (individual.satisfiedEdges == pattern.edgeCount())
-        {
-            foundMatch = true;
-        }
-
-        stop = !keepGoing;
+        stop = !evaluate(pattern, company, ctx, individual, config.fitness);
         population.push_back(individual);
     }
 
-    // Próximas gerações: cada filho nasce de um pai escolhido pela seleção.
+    // Próximas gerações: os filhos nascem em pares, de dois pais escolhidos pela seleção.
     for (int generation = 1; generation < config.maxGenerations && !stop; ++generation)
     {
         // Ordena do melhor para o pior (a seleção por ranking depende dessa ordem).
@@ -405,32 +557,38 @@ bool geneticAlgorithm(const Graph &pattern, const Graph &company, SearchContext 
 
         std::vector<Individual> children;
 
-        for (int i = 0; i < config.populationSize && !stop; ++i)
+        while (static_cast<int>(children.size()) < config.populationSize && !stop)
         {
-            int parent = selectParent(population, config, random);
+            // Os filhos começam como cópias dos pais; o cruzamento troca genes entre eles.
+            Individual childA = population[selectParent(population, config, random)];
+            Individual childB = population[selectParent(population, config, random)];
 
-            // Por enquanto o filho é uma cópia do pai. O cruzamento (passo 4) e a mutação (passo 5) é que vão
-            // criar filhos diferentes dos pais.
-            Individual child = population[parent];
+            crossover(childA, childB, config, random);
+            repair(childA, candidates, random);
+            repair(childB, candidates, random);
 
-            bool keepGoing = evaluate(pattern, company, ctx, child, config.fitness);
+            // A mutação (passo 5) vai entrar aqui.
 
-            if (child.satisfiedEdges == pattern.edgeCount())
+            stop = !evaluate(pattern, company, ctx, childA, config.fitness);
+            children.push_back(childA);
+
+            // Com população de tamanho ímpar, o último par só aproveita o primeiro filho.
+            if (!stop && static_cast<int>(children.size()) < config.populationSize)
             {
-                foundMatch = true;
+                stop = !evaluate(pattern, company, ctx, childB, config.fitness);
+                children.push_back(childB);
             }
-
-            stop = !keepGoing;
-            children.push_back(child);
         }
 
         // Os filhos substituem os pais (o passo 6 traz as outras formas de perpetuação).
         population = children;
     }
 
+    // O contexto conta os Match registrados pelo evaluate e guarda uma cópia da primeira equipe válida.
+    bool foundMatch = ctx.matchCount() > 0;
+
     if (foundMatch)
     {
-        // Se encontramos uma solução, a primeira equipe encontrada (o contexto guarda uma cópia).
         mapping = ctx.firstMatch();
     }
 

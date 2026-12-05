@@ -23,12 +23,22 @@ enum class SelectionKind
     Ranking,    // chance proporcional à posição no ranking (o melhor tem a maior chance)
 };
 
+// Como dois pais são combinados para gerar dois filhos.
+enum class CrossoverKind
+{
+    OnePoint, // um corte: os genes depois do corte são trocados entre os filhos
+    TwoPoint, // dois cortes: os genes entre os cortes são trocados
+    Uniform,  // cada gene é trocado com 50% de chance
+};
+
 struct GeneticConfig
 {
     int populationSize = 100;                                // quantos indivíduos existem em cada geração
     FitnessKind fitness = FitnessKind::Edges;                // como a nota é calculada (fitness function)
     SelectionKind selection = SelectionKind::Tournament;     // como os pais são escolhidos
     int tournamentSize = 2;                                  // quantos indivíduos disputam cada torneio
+    CrossoverKind crossover = CrossoverKind::OnePoint;       // como os pais são combinados
+    double crossoverRate = 0.9;                              // chance de um par de pais cruzar (senão, os filhos são cópias)
     int maxGenerations = 1000;                               // limite de gerações antes de desistir
     std::uint64_t seed = 1;                                  // seed dos sorteios (mesma seed = mesmo resultado)
 };
