@@ -15,6 +15,7 @@
 #include "dataset.hpp"
 #include "format.hpp"
 #include "generator.hpp"
+#include "genetic_options.hpp"
 #include "graph.hpp"
 #include "solver.hpp"
 
@@ -72,6 +73,7 @@ Exemplos:
   teams_bench --run star_team --n 200 --mode nosolution --timeout 30
   teams_bench --generate-company 50 --pattern agile_squad --mode planted --seed 7
   teams_bench --bench --timeout 60
+  teams_bench --run data/hard/case4/pattern.txt --company data/hard/case4/company.txt --solver genetic --ga-mutation neighborhood
 )";
 
 struct Options {
@@ -96,6 +98,9 @@ struct Options {
     int reps = 3;
     int maxN = 4096;
     int growKSize = 20;
+
+    // --ga-* (configuração do algoritmo genético)
+    GeneticConfig genetic;
 };
 
 // --- Formatação ------------------------------------------------------------------------------
@@ -214,11 +219,14 @@ bool parseArgs(int argc, char** argv, Options& options, std::string& error) {
             if (!needValue(i, value) || !toDouble(value, options.timeout)) return false;
         } else if (arg == "--all") {
             options.findAll = true;
+        } else if (isGeneticOption(arg)) {
+            if (!needValue(i, value) || !applyGeneticOption(arg, value, options.genetic, error)) return false;
         } else {
             error = "opção desconhecida: \"" + arg + "\"";
             return false;
         }
     }
+    if (!validateGeneticConfig(options.genetic, error)) return false;
     if (options.command.empty()) options.command = "--help";
     if (options.companyFile.empty()) options.companyFile = options.dataDir + "/company.txt";
     return true;
@@ -308,7 +316,9 @@ int commandRun(const Options& options) {
     std::cout << "Empresa:  " << company.name << " (n=" << company.vertexCount() << ", " << company.edgeCount()
               << " arestas)\n";
     if (!company.description.empty()) std::cout << "          " << company.description << "\n";
-    std::cout << "Solver:   " << solver->displayName << "\n\n";
+    std::cout << "Solver:   " << solver->displayName << "\n";
+    if (solver->id == std::string("genetic")) std::cout << "Config:   " << describeGeneticConfig(geneticConfig()) << "\n";
+    std::cout << "\n";
 
     const RunResult result = runSolver(*solver, pattern, company, ctx);
 
@@ -436,15 +446,18 @@ int main(int argc, char** argv) {
     Options options;
     std::string error;
     if (!parseArgs(argc, argv, options, error)) {
-        std::cerr << "Erro: " << error << "\n\n" << kUsage;
+        std::cerr << "Erro: " << error << "\n\n" << kUsage << "\n" << geneticOptionsUsage();
         return 1;
     }
+
+    // O solver lê a configuração global; as opções --ga-* valem para o --run e para o --bench.
+    geneticConfig() = options.genetic;
 
     if (options.command == "--list") return commandList(options);
     if (options.command == "--run") return commandRun(options);
     if (options.command == "--generate-company") return commandGenerateCompany(options);
     if (options.command == "--generate-pattern") return commandGeneratePattern(options);
     if (options.command == "--bench") return commandBench(options);
-    std::cout << kUsage;
+    std::cout << kUsage << "\n" << geneticOptionsUsage();
     return 0;
 }

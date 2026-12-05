@@ -64,7 +64,7 @@ GUI_CXX_SRCS := src/gui/main.cpp src/gui/app.cpp src/gui/theme.cpp src/gui/layou
 GUI_C_SRCS   := src/gui/raygui_impl.c
 GUI_OBJS     := $(addprefix $(BUILD_DIR)/,$(GUI_CXX_SRCS:.cpp=.o) $(GUI_C_SRCS:.c=.o))
 
-BENCH_SRCS := src/bench/main.cpp src/bench/benchmark.cpp
+BENCH_SRCS := src/bench/main.cpp src/bench/benchmark.cpp src/bench/genetic_options.cpp
 BENCH_OBJS := $(addprefix $(BUILD_DIR)/,$(BENCH_SRCS:.cpp=.o))
 
 # ---------------------------------------------------------------------------
