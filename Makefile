@@ -65,7 +65,8 @@ GUI_CXX_SRCS := src/gui/main.cpp src/gui/app.cpp src/gui/theme.cpp src/gui/layou
 GUI_C_SRCS   := src/gui/raygui_impl.c
 GUI_OBJS     := $(addprefix $(BUILD_DIR)/,$(GUI_CXX_SRCS:.cpp=.o) $(GUI_C_SRCS:.c=.o))
 
-BENCH_SRCS := src/bench/main.cpp src/bench/benchmark.cpp src/bench/genetic_options.cpp src/bench/calibration.cpp
+BENCH_SRCS := src/bench/main.cpp src/bench/benchmark.cpp src/bench/genetic_options.cpp src/bench/calibration.cpp \
+              src/bench/llm_prompt.cpp
 BENCH_OBJS := $(addprefix $(BUILD_DIR)/,$(BENCH_SRCS:.cpp=.o))
 
 # ---------------------------------------------------------------------------
@@ -101,7 +102,7 @@ BENCH_BIN := $(BIN_DIR)/teams_bench$(EXE)
 # ---------------------------------------------------------------------------
 # Alvos
 # ---------------------------------------------------------------------------
-.PHONY: all run bench hard calibrate clean
+.PHONY: all run bench hard calibrate llm-prompts clean
 
 all: $(GUI_BIN) $(BENCH_BIN)
 
@@ -125,6 +126,17 @@ hard: $(BENCH_BIN)
 # Opções extras: make calibrate CALIB_ARGS="--budget 100000 --reps 5"
 calibrate: $(BENCH_BIN)
 	./$(BENCH_BIN) --calibrate $(CALIB_ARGS)
+
+# Mensagens do experimento com LLM da Etapa 4 (veja llm/hard/README.md): para cada caso difícil, uma
+# versão sem código (caseN.txt) e uma que libera a LLM para escrever e executar código (caseN_code.txt).
+llm-prompts: $(BENCH_BIN)
+	@mkdir -p llm/hard/prompts
+	@for c in data/hard/case*; do \
+		name=$$(basename $$c); \
+		./$(BENCH_BIN) --prompt $$c/pattern.txt --company $$c/company.txt > llm/hard/prompts/$$name.txt; \
+		./$(BENCH_BIN) --prompt $$c/pattern.txt --company $$c/company.txt --allow-code > llm/hard/prompts/$${name}_code.txt; \
+		echo "llm/hard/prompts/$$name.txt e $${name}_code.txt"; \
+	done
 
 clean:
 	rm -rf $(BUILD_DIR) $(BIN_DIR)

@@ -1,5 +1,6 @@
-// teams_bench: interface de linha de comando para listar os dados, rodar um solver, gerar instâncias e
-// rodar as séries do benchmark (--bench), que gravam results/bench.csv.
+// teams_bench: interface de linha de comando para listar os dados, rodar um solver, gerar instâncias,
+// rodar as séries do benchmark (--bench), que gravam results/bench.csv, calibrar o algoritmo genético
+// (--calibrate) e preparar o experimento com LLM (--prompt e --check).
 
 #include <algorithm>
 #include <cstdint>
@@ -18,6 +19,7 @@
 #include "generator.hpp"
 #include "genetic_options.hpp"
 #include "graph.hpp"
+#include "llm_prompt.hpp"
 #include "solver.hpp"
 
 #ifdef _WIN32
@@ -42,6 +44,8 @@ Comandos:
   --generate-pattern K       escreve na saída um molde aleatório com K vértices
   --bench                    roda as séries do benchmark e grava o CSV (veja abaixo)
   --calibrate                calibra o algoritmo genético e grava os CSVs (veja abaixo)
+  --prompt PRESET            escreve na saída a mensagem do experimento com LLM (molde PRESET, empresa --company)
+  --check PRESET             confere a equipe respondida por uma LLM (molde PRESET, empresa --company, --team)
   --help                     mostra esta ajuda
 
 Opções:
@@ -55,6 +59,8 @@ Opções:
   --solver ID                solver do --run (padrão: brute_force)
   --timeout SEG              tempo limite do --run em segundos (padrão: 10; 0 = sem limite)
   --all                      no --run, continua depois da primeira equipe e conta todas
+  --allow-code               no --prompt, libera a LLM para escrever e executar código
+  --team "NOMES"             no --check, os nomes das posições 1 a k, em ordem, separados por vírgula
 
 Opções do --bench:
   --out ARQUIVO              onde gravar o CSV (padrão: results/bench.csv)
@@ -82,6 +88,8 @@ Exemplos:
   teams_bench --generate-company 50 --pattern agile_squad --mode planted --seed 7
   teams_bench --bench --timeout 60
   teams_bench --calibrate
+  teams_bench --prompt data/hard/case1/pattern.txt --company data/hard/case1/company.txt > case1.txt
+  teams_bench --check data/hard/case1/pattern.txt --company data/hard/case1/company.txt --team "P25, P19, P36, ..."
   teams_bench --run data/hard/case4/pattern.txt --company data/hard/case4/company.txt --solver genetic --ga-mutation neighborhood
 )";
 
@@ -99,6 +107,10 @@ struct Options {
     std::uint64_t seed = 1;
     double timeout = 10.0;
     bool findAll = false;
+
+    // --prompt e --check
+    bool allowCode = false;
+    std::string team;
 
     // --bench
     std::string out;  // vazio = padrão do comando (results/bench.csv ou results/calibration.csv)
@@ -185,7 +197,8 @@ bool parseArgs(int argc, char** argv, Options& options, std::string& error) {
         std::string value;
         if (arg == "--list" || arg == "--help" || arg == "-h" || arg == "--bench" || arg == "--calibrate") {
             options.command = arg == "-h" ? "--help" : arg;
-        } else if (arg == "--run" || arg == "--generate-company" || arg == "--generate-pattern") {
+        } else if (arg == "--run" || arg == "--generate-company" || arg == "--generate-pattern" || arg == "--prompt" ||
+                   arg == "--check") {
             options.command = arg;
             if (!needValue(i, options.commandArg)) return false;
         } else if (arg == "--data") {
@@ -233,6 +246,10 @@ bool parseArgs(int argc, char** argv, Options& options, std::string& error) {
             if (!needValue(i, value) || !toDouble(value, options.timeout)) return false;
         } else if (arg == "--all") {
             options.findAll = true;
+        } else if (arg == "--allow-code") {
+            options.allowCode = true;
+        } else if (arg == "--team") {
+            if (!needValue(i, options.team)) return false;
         } else if (isGeneticOption(arg)) {
             if (!needValue(i, value) || !applyGeneticOption(arg, value, options.genetic, error)) return false;
         } else {
@@ -405,6 +422,38 @@ int commandGeneratePattern(const Options& options) {
     return 0;
 }
 
+// Lê o molde (argumento do comando) e a empresa (--company) do --prompt e do --check.
+bool loadPromptGraphs(const Options& options, Graph& pattern, Graph& company) {
+    std::string error;
+    if (!loadGraphFile(presetPath(options, options.commandArg), pattern, error) ||
+        !loadGraphFile(options.companyFile, company, error)) {
+        std::cerr << "Erro: " << error << "\n";
+        return false;
+    }
+    return true;
+}
+
+int commandPrompt(const Options& options) {
+    Graph pattern;
+    Graph company;
+    if (!loadPromptGraphs(options, pattern, company)) return 1;
+    writeLlmPrompt(std::cout, pattern, company, options.allowCode);
+    return 0;
+}
+
+int commandCheck(const Options& options) {
+    if (options.team.empty()) {
+        std::cerr << "Erro: o --check precisa da equipe em --team \"NOME1, NOME2, ...\"\n";
+        return 1;
+    }
+    Graph pattern;
+    Graph company;
+    if (!loadPromptGraphs(options, pattern, company)) return 1;
+    std::cout << "Molde:    " << pattern.name << " (k=" << pattern.vertexCount() << ")\n";
+    std::cout << "Empresa:  " << company.name << " (n=" << company.vertexCount() << ")\n\n";
+    return checkTeam(std::cout, pattern, company, options.team);
+}
+
 // Abre um arquivo de saída, criando a pasta se precisar.
 bool openOutput(const std::string& path, std::ofstream& file) {
     const std::filesystem::path outPath = std::filesystem::u8path(path);
@@ -509,6 +558,8 @@ int main(int argc, char** argv) {
     if (options.command == "--generate-pattern") return commandGeneratePattern(options);
     if (options.command == "--bench") return commandBench(options);
     if (options.command == "--calibrate") return commandCalibrate(options);
+    if (options.command == "--prompt") return commandPrompt(options);
+    if (options.command == "--check") return commandCheck(options);
     std::cout << kUsage << "\n" << geneticOptionsUsage();
     return 0;
 }
