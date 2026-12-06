@@ -83,6 +83,7 @@ Não testado. Deve bastar ter as ferramentas de linha de comando do Xcode (`xcod
 | `make bench BENCH_ARGS="--timeout 60"` | o mesmo, com tempo limite de 60 s por execução |
 | `make hard` | roda o algoritmo genético nos casos difíceis da Etapa 4 (`SOLVER=brute_force` para a força bruta; veja [data/hard/README.md](data/hard/README.md)) |
 | `make calibrate` | calibra o algoritmo genético (uns 5 minutos) e grava `results/calibration*.csv` (veja [docs/calibration.md](docs/calibration.md)) |
+| `make llm-prompts` | gera as mensagens do experimento com LLM nos casos difíceis (veja [llm/hard/README.md](llm/hard/README.md)) |
 | `make clean` | apaga os arquivos gerados pelo build |
 
 ## Interface gráfica
@@ -168,6 +169,8 @@ Tempo: 4,936 ms
 | `--run product_squad --n 200 --mode nosolution --timeout 5` | para em 5 s e informa "tempo limite estourado" |
 | `--run agile_squad --company outro.txt` | usa outra empresa |
 | `--generate-company 50 --pattern agile_squad --mode planted --seed 7` | escreve na saída uma empresa gerada (`planted` embute a equipe, `nosolution` garante que não exista nenhuma) |
+| `--prompt agile_squad` | escreve na saída a mensagem do experimento com LLM para esse molde e a empresa (`--allow-code` libera a LLM para usar código) |
+| `--check agile_squad --team "Lucas, Ana, Carla, Diego"` | confere uma equipe respondida, na ordem das posições, e diz qual regra ela viola (código de saída 2 se for inválida) |
 
 Erros de entrada saem com o motivo e a linha do arquivo, por exemplo `company.txt:12: papel desconhecido
 "Chefe"`, e código de saída 1. Se o algoritmo devolver uma equipe que viola alguma regra, o programa avisa e
@@ -252,6 +255,11 @@ uma tinha um argumento falso, outra não mostrava o raciocínio. As três declar
 em todas as respostas. A força bruta resolve os mesmos casos em menos de 1 segundo e com garantia de
 correção, inclusive para afirmar que não existe solução.
 
+Na Etapa 4, a pasta [`llm/hard/`](llm/hard/README.md) repete o experimento com os casos difíceis de
+[`data/hard`](data/hard/README.md): uma mensagem por caso, numa versão sem código e noutra que libera a LLM
+para escrever e executar código. O comando `teams_bench --check` confere a equipe respondida e mostra qual
+regra ela viola.
+
 ## Estrutura do projeto
 
 ```
@@ -266,7 +274,7 @@ src/
   gui/                 interface gráfica (raylib + raygui)
   bench/               linha de comando e séries do benchmark
 data/                  empresa de exemplo e moldes
-llm/                   experimento com LLM
+llm/                   experimento com LLM (hard/: casos difíceis da Etapa 4)
 third_party/           raylib e raygui
 ```
 

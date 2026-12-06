@@ -507,3 +507,16 @@ O algoritmo para no que acontecer primeiro:
 | 8 | Calibração empírica: comando que roda as combinações, CSV com os resultados e escolha da melhor configuração |
 | 9 | Novos testes com LLM, usando os casos difíceis |
 | 10 | Comparação força bruta × LLM × algoritmo genético |
+
+### Testes com LLM nos casos difíceis (passo 9)
+- **Um caso por conversa.** Os casos 4 e 5 têm mensagens de 47 KB e 157 KB; juntar casos misturaria o efeito
+  do tamanho com o do contexto acumulado. O comando `teams_bench --prompt` gera a mensagem de um caso, com os
+  funcionários agrupados por papel e as colaborações em ordem alfabética (a ordem do arquivo deixaria a equipe
+  plantada no fim).
+- **Duas variações:** sem código (a LLM "pura", como na Etapa 3) e com código (a LLM como é usada na prática).
+- **Correção automática:** `teams_bench --check` confere a equipe respondida regra por regra. Como cada caso
+  com equipe tem uma só (verificado por uma busca exaustiva com poda), o gabarito é uma equipe por caso.
+- **Um caso sem equipe e sem atalho (case6):** no case2, não ter equipe tem uma prova curta (nenhum Arquiteto
+  colaborou com outro). O case6 é a empresa do case1 sem uma colaboração da única equipe: provar que não há
+  equipe exige buscar, e a equipe do case1 fica a uma colaboração de ser válida.
+- Protocolo, gabarito e registro em `llm/hard/`.
