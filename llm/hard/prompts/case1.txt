@@ -1,0 +1,81 @@
+Você vai resolver um problema de formação de equipes em uma empresa.
+
+A empresa é descrita por uma lista de funcionários, cada um com um papel (Líder, Dev, Designer, Arquiteto, QA, DevOps ou Dados), e por uma lista de colaborações: pares de pessoas que já trabalharam bem juntas. Uma colaboração vale nos dois sentidos (P00–P01 é o mesmo que P01–P00).
+
+A equipe pedida é descrita por um "molde": uma lista de posições numeradas, cada uma com um papel, e uma lista de colaborações exigidas entre posições.
+
+Uma equipe é uma escolha de um funcionário para cada posição do molde que respeita TODAS as regras:
+1. Cada funcionário ocupa no máximo uma posição (ninguém se repete).
+2. O papel do funcionário é exatamente o papel da posição.
+3. Para cada colaboração exigida entre duas posições, os dois funcionários escolhidos para elas aparecem como colaboração na lista da empresa.
+
+Colaborações a mais entre os escolhidos não atrapalham. Se existir mais de uma equipe possível, basta indicar uma. Se nenhuma escolha respeitar todas as regras, responda SEM SOLUÇÃO.
+
+Resolva raciocinando, sem escrever nem executar código.
+
+## Empresa
+
+Funcionários (100), agrupados por papel:
+- Líder (12): P20, P21, P28, P55, P57, P61, P66, P67, P79, P92, P95, P98
+- Dev (27): P03, P04, P06, P08, P10, P12, P14, P15, P23, P24, P32, P33, P34, P46, P47, P50, P51, P52, P54, P65, P69, P70, P81, P82, P87, P91, P99
+- Designer (13): P00, P07, P13, P22, P26, P31, P35, P42, P60, P63, P68, P74, P75
+- Arquiteto (10): P11, P16, P19, P25, P30, P43, P56, P76, P80, P94
+- QA (14): P01, P05, P18, P27, P36, P37, P39, P41, P62, P64, P73, P84, P86, P89
+- DevOps (14): P09, P17, P38, P40, P44, P45, P59, P71, P77, P78, P83, P90, P96, P97
+- Dados (10): P02, P29, P48, P49, P53, P58, P72, P85, P88, P93
+
+Colaborações (320 pares de pessoas que já trabalharam bem juntas):
+P00–P18, P00–P23, P00–P33, P00–P67, P00–P68, P01–P44, P01–P54, P01–P75, P01–P93, P02–P19
+P02–P25, P02–P80, P02–P84, P02–P86, P02–P88, P03–P23, P03–P35, P03–P59, P03–P76, P03–P77
+P03–P78, P03–P87, P03–P94, P04–P25, P04–P30, P04–P57, P04–P65, P04–P80, P04–P96, P05–P06
+P05–P11, P05–P43, P05–P47, P05–P54, P05–P65, P05–P69, P05–P87, P05–P88, P06–P07, P06–P15
+P06–P19, P06–P36, P06–P64, P06–P71, P06–P80, P06–P82, P06–P88, P06–P92, P07–P12, P07–P14
+P07–P25, P07–P28, P07–P48, P07–P56, P07–P63, P07–P81, P07–P91, P08–P13, P08–P52, P08–P66
+P09–P14, P09–P33, P09–P40, P09–P55, P09–P86, P09–P91, P10–P20, P10–P36, P10–P57, P10–P70
+P10–P77, P10–P97, P11–P30, P11–P33, P11–P52, P11–P53, P11–P57, P11–P74, P11–P79, P11–P91
+P12–P14, P12–P47, P12–P51, P12–P55, P12–P69, P13–P38, P13–P43, P13–P56, P13–P61, P13–P71
+P14–P21, P14–P27, P14–P31, P14–P41, P14–P52, P14–P63, P14–P75, P14–P89, P14–P98, P15–P33
+P15–P43, P15–P63, P15–P80, P16–P24, P16–P33, P16–P46, P16–P47, P16–P70, P16–P75, P16–P96
+P16–P98, P17–P31, P17–P32, P17–P34, P17–P44, P17–P56, P17–P59, P18–P79, P18–P85, P19–P25
+P19–P26, P19–P36, P19–P42, P19–P58, P19–P72, P20–P22, P20–P24, P20–P58, P20–P76, P20–P87
+P20–P95, P21–P31, P21–P33, P21–P39, P21–P42, P21–P69, P21–P96, P22–P44, P22–P55, P22–P61
+P22–P74, P22–P88, P22–P90, P23–P66, P24–P35, P24–P69, P25–P32, P25–P36, P25–P42, P25–P47
+P25–P57, P25–P63, P25–P82, P25–P88, P26–P40, P26–P82, P27–P30, P27–P38, P27–P75, P27–P82
+P27–P88, P27–P94, P28–P44, P28–P94, P29–P50, P29–P83, P31–P32, P31–P66, P31–P68, P31–P81
+P31–P88, P32–P40, P32–P41, P32–P53, P32–P55, P32–P96, P33–P35, P33–P43, P33–P70, P33–P73
+P34–P47, P34–P74, P34–P83, P34–P86, P34–P88, P35–P52, P35–P61, P35–P97, P36–P59, P36–P68
+P36–P76, P36–P81, P36–P88, P37–P39, P37–P62, P37–P71, P37–P73, P38–P39, P38–P42, P38–P77
+P39–P41, P39–P44, P39–P48, P39–P49, P39–P55, P39–P61, P39–P62, P40–P70, P40–P77, P40–P79
+P41–P65, P41–P66, P41–P67, P42–P50, P42–P57, P43–P53, P43–P65, P43–P74, P43–P94, P44–P62
+P44–P65, P44–P73, P44–P82, P45–P54, P45–P56, P45–P83, P46–P60, P46–P68, P46–P96, P47–P52
+P47–P55, P47–P64, P47–P77, P48–P64, P48–P67, P48–P87, P49–P51, P49–P53, P49–P83, P49–P93
+P50–P61, P50–P74, P51–P75, P51–P89, P52–P64, P52–P73, P52–P77, P52–P82, P52–P85, P52–P90
+P52–P92, P53–P68, P53–P80, P54–P61, P54–P81, P54–P99, P55–P92, P56–P70, P56–P94, P57–P70
+P57–P86, P57–P88, P57–P99, P58–P63, P58–P94, P58–P95, P59–P77, P59–P86, P59–P95, P62–P75
+P62–P91, P63–P79, P63–P85, P63–P96, P64–P80, P64–P91, P64–P98, P65–P76, P65–P99, P66–P73
+P67–P69, P67–P76, P67–P78, P67–P98, P68–P82, P68–P84, P68–P89, P68–P90, P68–P92, P69–P70
+P69–P74, P69–P85, P69–P93, P71–P91, P71–P94, P71–P99, P73–P74, P73–P78, P73–P88, P76–P94
+P79–P84, P79–P98, P80–P93, P81–P86, P82–P86, P82–P99, P84–P87, P84–P93, P86–P88, P86–P91
+P86–P92, P86–P93, P86–P97, P89–P99, P90–P93, P90–P95, P92–P93, P92–P98, P92–P99, P94–P97
+
+## Molde da equipe pedida
+
+Posições (8): 1 = Arquiteto, 2 = Arquiteto, 3 = QA, 4 = Designer, 5 = Líder, 6 = Dev, 7 = Dados, 8 = Dev.
+Colaborações exigidas entre as posições (15): 1–2, 1–3, 1–4, 1–5, 1–6, 1–7, 2–3, 2–4, 2–8, 3–7, 3–8, 4–5, 5–6, 5–7, 7–8.
+
+## Formato da resposta
+
+Responda exatamente neste formato:
+
+EQUIPE
+1 (papel) = nome
+2 (papel) = nome
+...
+Justificativa: por que cada colaboração exigida existe.
+Confiança: de 0 a 100%.
+
+ou, se não houver equipe:
+
+SEM SOLUÇÃO
+Justificativa: por que nenhuma escolha funciona.
+Confiança: de 0 a 100%.
