@@ -59,7 +59,8 @@ make hard SOLVER=brute_force      # força bruta nos 6 casos (uns 6 minutos: tod
 
 A força bruta testa todas as formas de colocar k funcionários diferentes nas k posições, ou seja,
 n!/(n − k)! candidatos, a cerca de 175 milhões de candidatos por segundo (medido no benchmark da Etapa 3).
-Nos 6 casos, ela estoura o tempo limite de 60 s depois de testar de 5 a 6 bilhões de candidatos.
+Nos 6 casos, ela estoura o tempo limite de 60 s depois de testar de 7 a 9 bilhões de candidatos (medido em
+06/12/2026; o número varia com a máquina e com o que mais está rodando nela).
 
 | Caso | Candidatos no total | Tempo para testar todos | Tempo até a única equipe |
 |---|---|---|---|
@@ -86,3 +87,6 @@ e tempo limite de 60 s.
 | `case4` | tempo limite, sem equipe | equipe encontrada em 40.642 candidatos (43 ms) |
 | `case5` | tempo limite, sem equipe | equipe encontrada em 54.890 candidatos (61 ms) |
 | `case6` | tempo limite, sem resposta | desistiu por estagnação após 405.455 candidatos (não prova nada) |
+
+Com outras seeds, o algoritmo genético às vezes desiste antes de achar a equipe (1 em 10 no `case4` e 2 em 10 no
+`case5`). A comparação completa, com 10 seeds e as LLMs, está em [docs/comparison.md](../../docs/comparison.md).

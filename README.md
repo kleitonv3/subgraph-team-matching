@@ -258,7 +258,11 @@ correção, inclusive para afirmar que não existe solução.
 Na Etapa 4, a pasta [`llm/hard/`](llm/hard/README.md) repete o experimento com os casos difíceis de
 [`data/hard`](data/hard/README.md): uma mensagem por caso, numa versão sem código e noutra que libera a LLM
 para escrever e executar código. O comando `teams_bench --check` confere a equipe respondida e mostra qual
-regra ela viola.
+regra ela viola. Sem código, o Claude Sonnet 5.5 acertou os 6 casos; o ChatGPT e o Gemini não acharam nenhuma
+das 4 equipes, e erraram dizendo "sem solução" com 99% a 100% de confiança.
+
+A comparação dos três métodos (força bruta × LLM × algoritmo genético) nos casos difíceis está em
+[docs/comparison.md](docs/comparison.md).
 
 ## Estrutura do projeto
 
